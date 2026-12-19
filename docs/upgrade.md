@@ -2,7 +2,7 @@
 
 1. Confirm PHP 8.3+ with Laravel 12 or PHP 8.4+ with Laravel 13. Keep Laravel 10 and 11 applications on Atlas 1.x.
 2. Save the application lockfile, existing `config/atlas.php`, deployment and any exported content. Capture HTML, Markdown, JSON and access-denied responses from representative routes.
-3. Upgrade the dependency to the v2 branch or the stable `^2.0` release when tagged. Compare the [new defaults](../config/atlas.php) with your published config. Keep your overrides. Missing named keys inherit defaults and configured lists replace earlier lists.
+3. Run `composer require dgtlss/atlas:^2.0`. Compare the [new defaults](../config/atlas.php) with your published config. Keep your overrides. Missing named keys inherit defaults and configured lists replace earlier lists.
 4. Rebuild config and route caches, restart long-lived processes, then run `php artisan atlas:doctor` and `php artisan atlas:routes`. Preview static and dynamic routes with explicit parameters. Check responses under both authorised and anonymous requests.
 5. Keep discovery and preview off until reviewed. A v1 installation needs no public routes, queue workers or new database tables to continue serving Markdown and JSON.
 

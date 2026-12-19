@@ -2,13 +2,13 @@
 
 All notable changes to `dgtlss/atlas` will be documented in this file.
 
-## 2.0.0 candidate (unreleased)
+## 2.0.0 - 2026-12-19
 
 - Support Laravel 12 and 13, with a PHP 8.3 minimum on Laravel 12 and PHP 8.4 on Laravel 13.
 - Correct GET and HEAD negotiation, Vary handling, canonical URLs, list merging and body-specific headers. Isolate cached representations by source, context and optional presenter revision.
 - Share an immutable document, scoped extraction and renderer registry across HTTP, CLI and publishing. Keep the v1 presenter and transformer contracts.
 - Add route listing, configuration diagnostics, byte-accurate previews and bounded opt-in discovery snapshots with drift checks.
-- Include the planned 2.1 features in this branch. These cover plain text, JSON Lines, optional model counters, a protected local comparison view, Columbus integration, incremental reuse and queued builds with per-page retries.
+- Add plain text, JSON Lines, optional model counters, a protected local comparison view, Columbus integration, incremental reuse and queued builds with per-page retries.
 - See the [upgrade guide](docs/upgrade.md) for behaviour changes, compatibility and rollback.
 
 ## 1.0.0 - 2026-03-15

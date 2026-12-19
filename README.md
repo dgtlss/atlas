@@ -7,11 +7,11 @@ Serve a Laravel page as HTML, Markdown or JSON from one named route. Preview the
 | 12 | 8.3, 8.4, 8.5 | 10 |
 | 13 | 8.4, 8.5 | 11 |
 
-This branch contains the v2 candidate, including the planned 2.1 additions. See the [upgrade guide](docs/upgrade.md), [publishing guide](docs/publishing.md) and [working example](examples/README.md).
+See the [upgrade guide](docs/upgrade.md), [publishing guide](docs/publishing.md) and [working example](examples/README.md).
 
 ## First page
 
-After the stable tag is available, install with `composer require dgtlss/atlas:^2.0`. For a local checkout before release, use the [sample consumer](examples/README.md). Laravel discovers the service provider automatically. Run `php artisan vendor:publish --tag=atlas-config` to customise the defaults.
+Install with `composer require dgtlss/atlas:^2.0`. Laravel discovers the service provider automatically. Run `php artisan vendor:publish --tag=atlas-config` to customise the defaults.
 
 ```php
 use Illuminate\Support\Facades\Route;
