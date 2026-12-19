@@ -32,7 +32,7 @@
         "illuminate/bus": "^12.0 || ^13.0",
         "illuminate/view": "^12.0 || ^13.0",
         "league/html-to-markdown": "^5.1",
-        "guzzlehttp/psr7": "^2.7",
+        "guzzlehttp/psr7": "^2.7 || ^3.0",
         "symfony/process": "^7.2 || ^8.0"
     },
     "require-dev": {
