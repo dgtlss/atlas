@@ -10,29 +10,20 @@ final class Format
 
     public const JSON = 'json';
 
-    /**
-     * @return array<int, string>
-     */
+    public const TYPES = ['markdown' => 'text/markdown; charset=UTF-8', 'json' => 'application/json', 'text' => 'text/plain; charset=UTF-8', 'jsonl' => 'application/x-ndjson'];
+
     public static function all(): array
     {
-        return [self::MARKDOWN, self::JSON];
+        return array_keys(self::TYPES);
     }
 
     public static function mimeType(string $format): ?string
     {
-        return match ($format) {
-            self::MARKDOWN => 'text/markdown; charset=UTF-8',
-            self::JSON => 'application/json',
-            default => null,
-        };
+        return self::TYPES[$format] ?? null;
     }
 
     public static function acceptValue(string $format): ?string
     {
-        return match ($format) {
-            self::MARKDOWN => 'text/markdown',
-            self::JSON => 'application/json',
-            default => null,
-        };
+        return isset(self::TYPES[$format]) ? explode(';', self::TYPES[$format])[0] : null;
     }
 }

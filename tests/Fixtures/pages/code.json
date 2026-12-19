@@ -1,0 +1,18 @@
+{
+    "title": "Code",
+    "url": "http://localhost/fixtures/code",
+    "content": "# Code\n\n```php\nif ($ok) {\n    echo \"<done>\";\n\n\n    return true;\n}\n```",
+    "summary": "Code if ($ok) { echo \"<done>\"; return true; }",
+    "headings": [
+        {
+            "level": 1,
+            "text": "Code",
+            "id": "code"
+        }
+    ],
+    "metadata": {
+        "surface": "atlas",
+        "route": "fixtures.code",
+        "method": "GET"
+    }
+}

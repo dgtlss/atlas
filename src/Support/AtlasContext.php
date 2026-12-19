@@ -24,8 +24,7 @@ class AtlasContext
         protected array $options,
         protected array $metadata,
         protected string $url,
-    ) {
-    }
+    ) {}
 
     public function request(): Request
     {
@@ -75,7 +74,12 @@ class AtlasContext
 
     public function document(): HtmlDocument
     {
-        return $this->document ??= new HtmlDocument($this->html());
+        return $this->document ??= new HtmlDocument($this->html(), $this->options['extract'] ?? [], $this->url);
+    }
+
+    public function diagnostics(): array
+    {
+        return ['root' => $this->document?->selector ?? 'presenter', 'warnings' => $this->document?->warnings ?? []];
     }
 
     public function title(): ?string

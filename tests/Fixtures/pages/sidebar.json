@@ -1,0 +1,18 @@
+{
+    "title": "Reference",
+    "url": "http://localhost/fixtures/sidebar",
+    "content": "# Reference\n\nRead [API](http://localhost/fixtures/api).\n\n- One\n- Two",
+    "summary": "Read API.",
+    "headings": [
+        {
+            "level": 1,
+            "text": "Reference",
+            "id": "reference"
+        }
+    ],
+    "metadata": {
+        "surface": "atlas",
+        "route": "fixtures.sidebar",
+        "method": "GET"
+    }
+}

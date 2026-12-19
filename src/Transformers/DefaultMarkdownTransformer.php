@@ -19,8 +19,6 @@ class DefaultMarkdownTransformer implements MarkdownTransformer
             'header_style' => 'atx',
         ]);
 
-        $markdown = trim($converter->convert($context->document()->primaryHtml()));
-
-        return (string) preg_replace("/\n{3,}/", "\n\n", $markdown);
+        return trim($converter->convert($context->document()->primaryHtml()));
     }
 }

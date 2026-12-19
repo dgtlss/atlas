@@ -1,0 +1,28 @@
+{
+    "title": "Guide français",
+    "url": "http://localhost/fixtures/translation",
+    "content": "# Guide français\n\nようこそ — Bienvenue\n\n## Résumé\n\n## Résumé",
+    "summary": "ようこそ — Bienvenue",
+    "headings": [
+        {
+            "level": 1,
+            "text": "Guide français",
+            "id": "guide-francais"
+        },
+        {
+            "level": 2,
+            "text": "Résumé",
+            "id": "resume"
+        },
+        {
+            "level": 2,
+            "text": "Résumé",
+            "id": "resume-2"
+        }
+    ],
+    "metadata": {
+        "surface": "atlas",
+        "route": "fixtures.translation",
+        "method": "GET"
+    }
+}

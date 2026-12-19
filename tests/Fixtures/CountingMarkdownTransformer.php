@@ -15,6 +15,6 @@ class CountingMarkdownTransformer implements MarkdownTransformer
     {
         self::$count++;
 
-        return "# Cached markdown\n\n" . $context->document()->summary();
+        return "# Cached markdown\n\n".$context->document()->summary();
     }
 }

@@ -1,0 +1,18 @@
+{
+    "title": "Fragment",
+    "url": "http://localhost/fixtures/fragment",
+    "content": "# Fragment\n\nOne *small* page.",
+    "summary": "One small page.",
+    "headings": [
+        {
+            "level": 1,
+            "text": "Fragment",
+            "id": "fragment"
+        }
+    ],
+    "metadata": {
+        "surface": "atlas",
+        "route": "fixtures.fragment",
+        "method": "GET"
+    }
+}

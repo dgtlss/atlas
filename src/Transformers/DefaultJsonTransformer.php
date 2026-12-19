@@ -6,21 +6,12 @@ namespace Dgtlss\Atlas\Transformers;
 
 use Dgtlss\Atlas\Contracts\JsonTransformer;
 use Dgtlss\Atlas\Support\AtlasContext;
-use League\HTMLToMarkdown\HtmlConverter;
 
 class DefaultJsonTransformer implements JsonTransformer
 {
     public function transform(string $html, AtlasContext $context): array
     {
-        $converter = new HtmlConverter([
-            'strip_tags' => true,
-            'hard_break' => true,
-            'remove_nodes' => 'script style noscript template svg',
-            'header_style' => 'atx',
-        ]);
-
-        $content = trim($converter->convert($context->document()->primaryHtml()));
-        $content = (string) preg_replace("/\n{3,}/", "\n\n", $content);
+        $content = app(DefaultMarkdownTransformer::class)->transform($html, $context);
 
         return [
             'title' => $context->title(),

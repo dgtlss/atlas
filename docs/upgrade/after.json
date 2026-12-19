@@ -1,0 +1,27 @@
+{
+    "title": "Installation",
+    "url": "http://localhost/guide",
+    "content": "# Installation\n\nGive readers a Markdown version of an existing Laravel page.\n\n## Install Atlas\n\n```bash\ncomposer require dgtlss/atlas\n```\n\n## Choose a route\n\nUse the `atlas()` macro on a named GET route.\n\n- Keep your browser view.\n- Offer Markdown and JSON.\n\nContinue to [routing](http://localhost/docs/en/routing).",
+    "summary": "Give readers a Markdown version of an existing Laravel page.",
+    "headings": [
+        {
+            "level": 1,
+            "text": "Installation",
+            "id": "install"
+        },
+        {
+            "level": 2,
+            "text": "Install Atlas",
+            "id": "install-atlas"
+        },
+        {
+            "level": 2,
+            "text": "Choose a route",
+            "id": "choose-a-route"
+        }
+    ],
+    "metadata": {
+        "route": "guide",
+        "method": "GET"
+    }
+}

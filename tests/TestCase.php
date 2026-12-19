@@ -7,7 +7,6 @@ namespace Dgtlss\Atlas\Tests;
 use Dgtlss\Atlas\AtlasServiceProvider;
 use Dgtlss\Atlas\Tests\Fixtures\EnsureAuthorized;
 use Illuminate\Cookie\CookieJar;
-use Illuminate\Routing\Router;
 use Orchestra\Testbench\TestCase as Orchestra;
 
 abstract class TestCase extends Orchestra

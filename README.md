@@ -1,238 +1,133 @@
 # Atlas
 
-Expose selected Laravel routes as agent-readable Markdown and JSON without rewriting the controller or Blade view that already powers the browser experience.
+Serve a Laravel page as HTML, Markdown or JSON from one named route. Preview the exact response locally and optionally publish a collection of public pages for readers and tools.
 
-## Install
-
-```bash
-composer require dgtlss/atlas
-```
-
-Publish the config if you want to customize negotiation, headers, metadata, or cache behavior:
-
-```bash
-php artisan vendor:publish --tag=atlas-config
-```
-
-## Compatibility
-
-| Atlas | PHP | Laravel |
+| Laravel | PHP tested | Testbench |
 | --- | --- | --- |
-| 1.0.x | 8.1+ | 10.x, 11.x, 12.x |
-| 1.0.x | 8.4+ | 13.x provisional |
+| 12 | 8.3, 8.4, 8.5 | 10 |
+| 13 | 8.4, 8.5 | 11 |
 
-Laravel 13 stays declared in package metadata, but it should be treated as provisional until the stable framework release can be validated in CI without the experimental flag.
+This branch contains the v2 candidate, including the planned 2.1 additions. See the [upgrade guide](docs/upgrade.md), [publishing guide](docs/publishing.md) and [working example](examples/README.md).
 
-## Quick Start
+## First page
+
+After the stable tag is available, install with `composer require dgtlss/atlas:^2.0`. For a local checkout before release, use the [sample consumer](examples/README.md). Laravel discovers the service provider automatically. Run `php artisan vendor:publish --tag=atlas-config` to customise the defaults.
 
 ```php
 use Illuminate\Support\Facades\Route;
 
-Route::get('/docs/getting-started', fn () => view('docs.getting-started'))
-    ->name('docs.show')
-    ->atlas();
+Route::get('/guide', fn () => view('guide'))
+    ->name('guide')
+    ->atlas([
+        'extract' => ['include' => '#guide', 'exclude' => ['.feedback']],
+        'metadata' => ['section' => 'docs'],
+    ]);
 ```
 
-HTML stays the default response for browsers. Atlas only transforms the response when the route is explicitly opted in and the request asks for a supported machine-readable format:
-
-```bash
-curl -H "Accept: text/markdown" https://example.com/docs/getting-started
-curl -H "Accept: application/json" https://example.com/docs/getting-started
-curl "https://example.com/docs/getting-started?atlas=markdown"
+```html
+<main id="guide">
+    <h1>Installation</h1>
+    <p>Install the package using Composer.</p>
+    <div data-atlas-ignore>Site controls</div>
+</main>
 ```
 
-## Stable v1 Surface
+| Request | Response |
+| --- | --- |
+| `GET /guide` | Original HTML |
+| `GET /guide?atlas=markdown` | Markdown with frontmatter |
+| `GET /guide?atlas=json` | JSON with `title`, `url`, `content`, `summary`, `headings` and `metadata` |
+| `GET /guide` with `Accept: text/markdown` | The same Markdown representation |
+| `HEAD /guide?atlas=json` | JSON headers and no body |
 
-- Route macro: `->atlas(array $options = [])`
-- Middleware alias: `atlas`
-- Contracts:
-  - `Dgtlss\Atlas\Contracts\MarkdownTransformer`
-  - `Dgtlss\Atlas\Contracts\JsonTransformer`
-  - `Dgtlss\Atlas\Contracts\AtlasPresenter`
+The `atlas` middleware alias also works without the macro. Use `formats` on a route or `default_formats` globally. Only Markdown and JSON are enabled by default. Add `text` for plain text or `jsonl` for one newline-terminated JSON object per response. Their media types are `text/plain` and `application/x-ndjson`.
 
-## Route Options
+### Negotiation and headers
+
+A valid scalar query selection wins. Change `query_parameter` on a route, set it to `false` for header-only selection or disable it globally with `negotiation.allow_query_parameter`. The canonical URL keeps all other query values. Array and unavailable selections fall through to `Accept`. Disable header negotiation with `negotiation.accept_header`.
+
+The preferred explicit machine type must beat HTML after quality and specificity are considered. HTML wins an equal explicit preference. Equally preferred machine types follow client order. Zero-weight types and wildcards alone cannot select a machine format. Unsupported input keeps the original response.
+
+Eligible responses vary on `Accept`. Atlas preserves status, cookies, existing links and application headers, and drops stale body validators, digests and lengths on conversion. Machine responses have `X-Atlas-Format`, `X-Atlas-Source-URL` and a canonical `Link` by default. Writes, redirects, errors, streams, downloads, partial, encoded and bodyless responses pass through. A presenter may handle non-HTML input. Restrict all Atlas functionality with `enabled` or `allowed_environments`.
+
+### Extraction and rendering
+
+The default converter uses an explicit include selector or the first available `main`, `article` or `body`. A missing explicit root returns empty content with a diagnostic. Use one tag, `#id` or `.class` for `extract.include` and a list for `extract.exclude`. Scripts, styles, templates and `data-atlas-ignore` subtrees are removed. A document title takes priority over the first content heading. Relative links resolve against the canonical URL. Set `metadata.include_frontmatter` to `false` for just the Markdown body.
+
+Use `presenter => Guide::class` on the route to supply content directly.
 
 ```php
-Route::get('/knowledge-base/{article}', ShowArticleController::class)->atlas([
-    'formats' => ['markdown', 'json'],
-    'presenter' => App\Atlas\ArticlePresenter::class,
-    'cache' => ['ttl' => 900, 'vary' => ['locale']],
-    'metadata' => ['section' => 'knowledge-base'],
-    'query_parameter' => 'format',
-    'markdown_transformer' => App\Atlas\CustomMarkdownTransformer::class,
-    'json_transformer' => App\Atlas\CustomJsonTransformer::class,
-]);
-```
-
-Supported route options in v1:
-
-| Option | Type | Default | Purpose |
-| --- | --- | --- | --- |
-| `formats` | `array<string>` | `['markdown', 'json']` | Restrict which transformed formats a route will serve. |
-| `presenter` | `class-string<AtlasPresenter>|null` | `null` | Use explicit presenter output instead of generic HTML transformation. |
-| `cache` | `bool|int|array` | package cache config | Enable transformed-response caching and override TTL/store/vary keys. |
-| `metadata` | `array` | `[]` | Merge route-specific metadata into transformed responses. |
-| `query_parameter` | `string|false` | config value | Rename or disable the format query override for a route. |
-| `markdown_transformer` | `class-string<MarkdownTransformer>` | config value | Override Markdown generation for a route. |
-| `json_transformer` | `class-string<JsonTransformer>` | config value | Override JSON generation for a route. |
-
-## Negotiation Rules
-
-Atlas only transforms routes that explicitly opt in with `->atlas()`.
-
-Negotiation precedence in v1 is:
-
-1. Query parameter override, if enabled globally and for the route.
-2. `Accept` header negotiation for the formats allowed on that route.
-3. Fall back to the original HTML response.
-
-Examples:
-
-```bash
-curl "https://example.com/docs/getting-started?atlas=json"
-curl "https://example.com/docs/getting-started?format=markdown"
-curl -H "Accept: application/json" https://example.com/docs/getting-started
-```
-
-## Presenter Contract
-
-Presenters take precedence over the generic HTML transformers when you need precise structured output.
-
-```php
-namespace App\Atlas;
-
-use Dgtlss\Atlas\Contracts\AtlasPresenter;
+use Dgtlss\Atlas\AtlasDocument;
+use Dgtlss\Atlas\Contracts\DocumentPresenter;
 use Dgtlss\Atlas\Support\AtlasContext;
 
-class ArticlePresenter implements AtlasPresenter
+final class Guide implements DocumentPresenter
 {
-    public function toMarkdown(AtlasContext $context): string
+    public function present(AtlasContext $context): AtlasDocument
     {
-        return "# {$context->title()}\n\nCustom article body";
-    }
-
-    public function toJson(AtlasContext $context): array
-    {
-        return [
-            'title' => $context->title(),
-            'url' => $context->url(),
-            'content' => 'Custom article body',
-            'summary' => 'Custom summary',
-            'headings' => [],
-            'metadata' => $context->metadata(),
-        ];
+        return new AtlasDocument(
+            title: 'Installation',
+            url: $context->url(),
+            content: "# Installation\n\nRun Composer.",
+            summary: 'Run Composer.',
+            metadata: $context->metadata(),
+            locale: app()->getLocale(),
+            text: 'Installation. Run Composer.',
+        );
     }
 }
 ```
 
-## Response Shape
+A `DocumentPresenter` takes precedence over `AtlasPresenter`, which takes precedence over route-specific `markdown_transformer` and `json_transformer` or the defaults in `transformers`. The v1 methods `toMarkdown` and `toJson` still receive `AtlasContext`. A presenter explicitly requests extraction with `$context->document()`. Custom Markdown is final content, so use absolute links for combined publications. Supply `text` for a plain-text alternative. A document's `content` is the fallback for missing text.
 
-Markdown responses can include frontmatter-style metadata, followed by the transformed page body:
-
-```md
----
-title: "Atlas Docs"
-url: "https://example.com/docs/getting-started"
-metadata: {"section":"docs"}
----
-
-# Atlas Docs
-```
-
-JSON responses use these stable top-level keys:
-
-```json
-{
-  "title": "Page title",
-  "url": "https://example.com/docs/getting-started",
-  "content": "Markdown-friendly readable content",
-  "summary": "Short summary",
-  "headings": [
-    {
-      "level": 1,
-      "text": "Getting started",
-      "id": "getting-started"
-    }
-  ],
-  "metadata": {
-    "section": "docs"
-  }
-}
-```
-
-## Config Defaults
-
-Published config defaults:
+Register a renderer in `config/atlas.php` and add its key to `formats`. Its class must implement `Dgtlss\Atlas\Contracts\Renderer` with `render(AtlasDocument $document): string`.
 
 ```php
-return [
-    'enabled' => true,
-    'allowed_environments' => null,
-    'default_formats' => ['markdown', 'json'],
-    'negotiation' => [
-        'accept_header' => true,
-        'allow_query_parameter' => true,
-        'query_parameter' => 'atlas',
-    ],
-    'metadata' => [
-        'include_frontmatter' => true,
-        'defaults' => [],
-    ],
-    'headers' => [
-        'canonical' => true,
-        'source_url' => true,
-    ],
-    'cache' => [
-        'enabled' => false,
-        'store' => null,
-        'ttl' => 600,
-        'vary' => ['locale'],
-    ],
-];
+'renderers' => [
+    'outline' => ['type' => 'text/x-outline', 'renderer' => App\Atlas\Outline::class],
+],
 ```
 
-Important config behaviors:
+Renderer names and media types must be unique. The built-ins and HTML are reserved.
 
-- `enabled`: disables Atlas globally while leaving your original routes untouched.
-- `allowed_environments`: restricts transformation to specific app environments.
-- `cache.vary`: cache keys vary by route, format, and the configured dimensions such as `locale` or `user`.
-- `metadata.include_frontmatter`: controls whether Markdown responses prepend frontmatter-style metadata.
-- `headers.canonical` and `headers.source_url`: add canonical/source attribution headers to transformed responses.
+### Payload cache
 
-## Fallback Behavior
+The controller and access checks still run on every request. Caching saves conversion work. It starts disabled. A route can use `cache => true`, a positive integer TTL or an array.
 
-- Atlas only transforms routes that explicitly call `->atlas()`.
-- Existing auth and authorization still run before transformation.
-- Redirects, downloads, binary responses, and streamed responses fall back to their original response in v1.
-- Successful non-HTML responses also fall back to their original response unless a presenter is explicitly configured.
-- Unsupported or disallowed requested formats fall back to the original route response.
+```php
+->atlas(['cache' => [
+    'enabled' => true,
+    'ttl' => 900,
+    'scope' => 'public',
+    'vary' => ['locale', 'header:X-Tenant'],
+    'version' => 'guide-3',
+]])
+```
 
-## Headers and Caching
+`public` requires explicit public cache policy. The default `anonymous` scope accepts Laravel's implicit `no-cache, private` response on an opted-in route. Choose `public` if an application sets that same value deliberately. Signed-in users, credentials, cookies, `no-store` and `Vary: *` bypass payload reuse. Leave caching disabled for personalised content.
 
-Transformed responses preserve the original successful status code and copy through existing headers and cookies where possible. Atlas adds:
+The v2 key includes canonical URL, source bytes, format, locale, metadata, settings and response variation. Add headers for tenancy or other request inputs. Bump the route's `cache.version` to invalidate its entries. A presenter can also implement `Dgtlss\Atlas\Contracts\CacheRevision::revision(AtlasContext $context): ?string` to include an external data revision or return `null` to bypass reuse.
 
-- `X-Atlas-Format`
-- `X-Atlas-Source-URL` when enabled
-- `Link: <...>; rel="canonical"` when enabled
+## Inspect a route
 
-If caching is enabled, Atlas stores transformed payloads per route and format, then further varies them by the configured cache dimensions.
+```sh
+php artisan atlas:routes
+php artisan atlas:doctor
+php artisan atlas:preview guide --stats
+php artisan atlas:preview docs.show --param=locale=en --param=slug=routing --format=json
+php artisan atlas:preview guide --max-tokens=2500 > guide.md
+```
 
-## v1 Guarantees and Non-Goals
+Preview makes an anonymous GET through Laravel for a named local Atlas route. It accepts route parameters, an optional `--locale` and a format including `html`. It never follows redirects. Preview writes the body to stdout, statistics and errors to stderr, and exits nonzero for denied requests, missing parameters, unsupported formats or exceeded budgets. `--report` returns a single JSON report containing the body. Like any GET, preview runs application code. Use side-effect-free controllers.
 
-Atlas 1.0 guarantees:
+The default estimate counts four Unicode characters per token, rounded up. Override the container binding for `Dgtlss\Atlas\Contracts\TokenEstimator` to provide `count(string $content): int` and `label(): string`. For model-specific counts install `yethee/tiktoken:^1.1` and pass `--model=gpt-4o` or `--model=gpt-4`. The library fetches the encoding vocabulary on first use and caches it locally. It processes page content locally. Set `TIKTOKEN_CACHE_DIR` to a preloaded directory for offline use.
 
-- explicit route opt-in
-- original route/controller execution before transformation
-- Markdown and JSON outputs only
-- presenter precedence over generic HTML transformation
-- fallback to the original response for unsupported response types
+## Compare formats locally
 
-Atlas 1.0 does not aim to provide:
+On a local development machine, set `preview.enabled` to `true` and define a `viewAtlas` gate for authorised developers. For example, use `Gate::define('viewAtlas', fn (User $user) => $user->is_admin)` if your user model has that permission. Sign in and open `/_atlas`. The default middleware is `web`, `auth` and `can:viewAtlas`. The controller also checks the environment and permission at runtime.
 
-- perfect conversion of highly interactive layouts
-- deep client-rendered SPA extraction
-- additional machine-readable formats beyond Markdown and JSON
+Each pane can show escaped HTML source, Markdown or JSON. The preview uses isolated PHP CLI processes to avoid carrying the viewer's authenticated session into a page request. It requires a working PHP CLI and permission to start local processes. Use the command directly if your environment disables subprocesses.
 
-## Development
+## Publish a collection
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for local testing and CI-lane commands.
+Atlas starts with discovery disabled. The [publishing guide](docs/publishing.md) covers route approvals, dynamic providers, generated files, model budgets, queues, Columbus and withdrawals. Review `php artisan atlas:generate --dry-run` before publishing.
